@@ -3,6 +3,7 @@
 ## Overview
 
 pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+Also includes a standalone Python Streamlit app for sentiment analysis.
 
 ## Stack
 
@@ -15,6 +16,18 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
+
+## Python Streamlit App (sentiment-app/)
+
+A sentiment analysis web app using classical ML on IMDb movie reviews.
+
+- **Location**: `sentiment-app/app.py`
+- **Framework**: Streamlit
+- **ML**: Scikit-Learn (Naive Bayes, Logistic Regression, SVM, Random Forest)
+- **NLP**: NLTK (stopwords, stemming, lemmatization), TF-IDF (bigrams)
+- **Visuals**: Matplotlib / Seaborn
+- **Run**: `cd sentiment-app && streamlit run app.py --server.port 5000`
+- **Trained models** cached to `sentiment-app/models/*.pkl` after first run
 
 ## Key Commands
 
