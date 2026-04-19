@@ -31,6 +31,13 @@ HAPPY_WORDS = [
     "cheerful", "pleased", "thrilled", "excited", "joyful", "glad", "elated",
     # new additions
     "lighthearted", "carefree", "vivacious", "transport",
+    "exultancy", "blissful", "blissfulness", "rapturous", "ravishment",
+    "enthralment", "captivation", "rhapsody", "paradisiacal", "fruition",
+    "prospering", "thriving", "flourishing", "gayness", "sunny", "joviality",
+    "festiveness", "revel", "sprightliness", "heartiness", "soulfulness",
+    "lightness", "unburdened", "carefreeness", "seraphic", "angelic",
+    "halcyon", "untroubled", "airy", "jaunty", "perky", "chipper", "bright",
+    "luminous", "effulgent", "beaming", "winning", "gratified", "satisfied",
 ]
 
 SAD_WORDS = [
@@ -54,6 +61,12 @@ SAD_WORDS = [
     "sorrowful", "mournful", "woeful", "despondent", "forlorn", "wretched",
     # new additions
     "disconsolate", "pining",
+    "heartbreaking", "brokenhearted", "bereft", "woebegone", "tragic",
+    "funereal", "elegiac", "oppressed", "crushed", "downcast", "downhearted",
+    "crestfallen", "glum", "sulky", "sullen", "saturnine", "sepulchral",
+    "shadowy", "somber", "solemn", "sedate", "brooding", "ruminating",
+    "melancholic", "hypochondriac", "sickly", "infirm", "jaded", "cynical",
+    "disillusioned", "embittered", "sour", "worldweary",
 ]
 
 ANGRY_WORDS = [
@@ -75,6 +88,11 @@ ANGRY_WORDS = [
     "irate", "infuriated", "hateful", "aggressive", "violent", "irascible",
     # new additions
     "irascibility", "belligerent", "vexed",
+    "rabid", "maniacal", "hysterical", "wild", "savage", "fierce", "ferocious",
+    "turbulent", "tumultuous", "stormy", "blustering", "raging", "simmering",
+    "burning", "fiery", "heated", "feverish", "inflamed", "provoked",
+    "nettled", "galled", "chafed", "fretful", "peevish", "querulous",
+    "captious", "carping", "censorious", "grim",
 ]
 
 FEAR_WORDS = [
@@ -95,6 +113,11 @@ FEAR_WORDS = [
     "threatened", "frightened", "anxious",
     # new additions
     "pusillanimous", "craven", "diffident",
+    "aghast", "appalled", "affrighted", "cowing", "browbeaten", "bullied",
+    "menaced", "endangered", "perilous", "risky", "hazardous", "precarious",
+    "shaky", "tottering", "fragile", "defenseless", "forsaken", "desolate",
+    "solitary", "estranged", "outcast", "pariah", "recluse", "hermit",
+    "modest", "coy", "reserved", "retiring", "withdrawn", "passive",
 ]
 
 NEUTRAL_WORDS = [
@@ -116,6 +139,13 @@ NEUTRAL_WORDS = [
     "receptivity", "neutral", "okay", "fine", "alright", "moderate", "normal",
     # new additions
     "pragmatic", "stoic", "apathetic",
+    "unbiased", "unprejudiced", "fairminded", "dispassionate", "judicial",
+    "formal", "regular", "standard", "common", "usual", "habitual",
+    "customary", "conventional", "traditional", "orthodox", "conservative",
+    "temperate", "abstemious", "sober", "serious", "earnest", "staid",
+    "demure", "quiet", "still", "calm", "peaceful", "serene", "placid",
+    "tranquil", "smooth", "even", "plain", "unadorned", "unvarnished",
+    "bare", "blank",
 ]
 
 DISGUST_WORDS = [
@@ -136,6 +166,10 @@ DISGUST_WORDS = [
     "despicable", "contemptible", "loathsome", "disgust", "disgusted",
     # new additions
     "abhorrent", "execrable", "supercilious",
+    "abominable", "odious", "sickening", "nasty", "beastly", "brutal",
+    "filthy", "dirty", "foul", "pitiful", "miserable", "abject", "degrading",
+    "debasing", "corrupt", "depraved", "perverted", "wicked", "scurvy",
+    "rigid", "ascetic", "puritanical", "prim",
 ]
 
 SURPRISE_WORDS = [
@@ -158,6 +192,10 @@ SURPRISE_WORDS = [
     "unexpected", "unbelievable", "incredible", "remarkable",
     # new additions
     "flabbergasted", "mystified", "incredulous",
+    "dumbfounded", "thunderstruck", "electrified", "galvanized", "stirred",
+    "moved", "touched", "affected", "impressed", "overwhelmed", "overpowered",
+    "overcome", "shaken", "rocked", "jarred", "staggered", "reeling",
+    "dizzy", "giddy", "lightheaded",
 ]
 
 NEGATIVE_TONE_WORDS = [
