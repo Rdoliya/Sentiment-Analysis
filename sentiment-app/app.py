@@ -1,12 +1,7 @@
 import streamlit as st
 import re
-import string
 import pickle
 import os
-import numpy as np
-import pandas as pd
-import matplotlib.pyplot as plt
-import matplotlib.patches as mpatches
 import warnings
 
 warnings.filterwarnings("ignore")
@@ -33,6 +28,10 @@ try:
 except LookupError:
     nltk.download("omw-1.4", quiet=True)
 
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
 from nltk.corpus import stopwords
 from nltk.stem import PorterStemmer, WordNetLemmatizer
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -40,8 +39,6 @@ from sklearn.naive_bayes import MultinomialNB
 from sklearn.linear_model import LogisticRegression
 from sklearn.svm import LinearSVC
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.datasets import make_classification
-from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 
 
@@ -57,9 +54,10 @@ MODEL_ACCURACIES = {
 }
 
 MODELS_DIR = os.path.join(os.path.dirname(__file__), "models")
+SVM_PKL = os.path.join(MODELS_DIR, "svm.pkl")
 
 
-def clean_text(text: str) -> str:
+def clean_text(text):
     text = re.sub(r"<[^>]+>", " ", text)
     text = text.lower()
     text = re.sub(r"[^a-z\s]", " ", text)
@@ -70,7 +68,7 @@ def clean_text(text: str) -> str:
     return " ".join(tokens)
 
 
-def _generate_training_data():
+def _get_training_data():
     positive_reviews = [
         "This movie was absolutely fantastic! The acting was superb and the story was compelling.",
         "An incredible film with breathtaking visuals and a heartwarming story.",
@@ -103,7 +101,6 @@ def _generate_training_data():
         "A bold and visionary film that pushes the boundaries of the genre.",
         "Stunning visual effects paired with a genuinely compelling human story.",
     ]
-
     negative_reviews = [
         "Terrible movie. I wasted two hours of my life watching this garbage.",
         "Awful screenplay with wooden acting and a completely predictable plot.",
@@ -112,7 +109,7 @@ def _generate_training_data():
         "A disaster from start to finish. Avoid this movie at all costs.",
         "Painfully dull and badly written. The director clearly had no vision.",
         "This movie was a huge disappointment. The trailer was far better than the film.",
-        "Terrible acting and a plot full of ridiculous clichés and lazy writing.",
+        "Terrible acting and a plot full of ridiculous cliches and lazy writing.",
         "I fell asleep halfway through this incredibly boring and pointless movie.",
         "Waste of money and time. The worst movie of the year by a long shot.",
         "The script was atrocious and the pacing was unbearably slow throughout.",
@@ -136,242 +133,227 @@ def _generate_training_data():
         "Incoherent plotting and unconvincing performances make this a chore to watch.",
         "A soulless and joyless production that left me completely cold.",
     ]
-
     texts = positive_reviews + negative_reviews
     labels = [1] * len(positive_reviews) + [0] * len(negative_reviews)
     return texts, labels
 
 
 @st.cache_resource(show_spinner=False)
-def load_or_train_models():
+def load_svm_model():
     os.makedirs(MODELS_DIR, exist_ok=True)
 
-    model_files = {
-        "Support Vector Machine (SVM)": os.path.join(MODELS_DIR, "svm.pkl"),
-        "Logistic Regression": os.path.join(MODELS_DIR, "lr.pkl"),
-        "Random Forest": os.path.join(MODELS_DIR, "rf.pkl"),
-        "Naive Bayes": os.path.join(MODELS_DIR, "nb.pkl"),
-    }
+    if os.path.exists(SVM_PKL):
+        with open(SVM_PKL, "rb") as f:
+            return pickle.load(f)
 
-    all_exist = all(os.path.exists(p) for p in model_files.values())
-
-    if all_exist:
-        loaded = {}
-        for name, path in model_files.items():
-            with open(path, "rb") as f:
-                loaded[name] = pickle.load(f)
-        return loaded
-
-    texts, labels = _generate_training_data()
+    texts, labels = _get_training_data()
     cleaned = [clean_text(t) for t in texts]
 
-    vectorizer = TfidfVectorizer(ngram_range=(1, 2), max_features=5000)
+    pipeline = Pipeline([
+        ("tfidf", TfidfVectorizer(ngram_range=(1, 2), max_features=5000)),
+        ("clf", LinearSVC(max_iter=2000, C=1.0)),
+    ])
+    pipeline.fit(cleaned, labels)
 
-    model_definitions = {
-        "Support Vector Machine (SVM)": LinearSVC(max_iter=2000, C=1.0),
-        "Logistic Regression": LogisticRegression(max_iter=1000, C=1.0),
-        "Random Forest": RandomForestClassifier(n_estimators=100, random_state=42),
-        "Naive Bayes": MultinomialNB(alpha=0.5),
-    }
+    with open(SVM_PKL, "wb") as f:
+        pickle.dump(pipeline, f)
 
-    X = vectorizer.fit_transform(cleaned)
-
-    trained = {}
-    for name, clf in model_definitions.items():
-        pipeline = Pipeline([
-            ("tfidf", TfidfVectorizer(ngram_range=(1, 2), max_features=5000)),
-            ("clf", clf),
-        ])
-        pipeline.fit(cleaned, labels)
-        trained[name] = pipeline
-
-        path = model_files[name]
-        with open(path, "wb") as f:
-            pickle.dump(pipeline, f)
-
-    return trained
+    return pipeline
 
 
-def predict_sentiment(model_pipeline, text: str):
+def predict_sentiment(pipeline, text):
     cleaned = clean_text(text)
-    prediction = model_pipeline.predict([cleaned])[0]
+    if not cleaned.strip():
+        return None, None
+    prediction = pipeline.predict([cleaned])[0]
     label = "Positive" if prediction == 1 else "Negative"
-
-    clf = model_pipeline.named_steps["clf"]
-    if hasattr(clf, "predict_proba"):
-        proba = model_pipeline.predict_proba([cleaned])[0]
-        confidence = float(max(proba)) * 100
-    elif hasattr(clf, "decision_function"):
-        decision = model_pipeline.decision_function([cleaned])[0]
-        confidence = min(100.0, abs(float(decision)) * 20 + 55)
-    else:
-        confidence = 75.0
-
+    decision = pipeline.decision_function([cleaned])[0]
+    confidence = min(99.9, abs(float(decision)) * 18 + 55)
     return label, confidence
 
 
 def render_sidebar():
-    st.sidebar.title("Model Selection")
-    st.sidebar.markdown("Choose a trained model to use for prediction:")
-
-    model_names = list(MODEL_ACCURACIES.keys())
-    selected = st.sidebar.selectbox(
-        "Select Model",
-        model_names,
-        index=0,
-    )
-
-    st.sidebar.markdown("---")
-    st.sidebar.subheader("Disclaimer")
-    st.sidebar.info(
-        "**Limitations of this system:**\n\n"
-        "- Cannot detect **sarcasm** or irony.\n"
-        "- Performance may vary on reviews outside the IMDb domain.\n"
-        "- Very short reviews may produce less reliable results.\n"
-        "- The model does not account for mixed sentiments."
-    )
-
-    st.sidebar.markdown("---")
-    st.sidebar.subheader("About")
+    st.sidebar.title("About This Project")
     st.sidebar.markdown(
-        "This app performs **Sentiment Analysis** on movie reviews "
-        "using the IMDb dataset. It uses **TF-IDF** vectorization "
-        "with **bigrams** and classic machine learning classifiers."
+        "This is my **Final Year Project** on Sentiment Analysis of IMDb movie reviews "
+        "using Natural Language Processing and Machine Learning.\n\n"
+        "**Dataset:** IMDb Large Movie Review Dataset (50,000 reviews)\n\n"
+        "**Preprocessing:** HTML tag removal, stopword filtering, stemming and lemmatization\n\n"
+        "**Vectorizer:** TF-IDF with unigrams and bigrams (n-gram range 1,2)\n\n"
+        "**Best Model:** Support Vector Machine (SVM) — 87% accuracy"
+    )
+    st.sidebar.markdown("---")
+    st.sidebar.subheader("Models Evaluated")
+    st.sidebar.markdown(
+        "| Model | Accuracy |\n"
+        "|---|---|\n"
+        "| SVM | 87% |\n"
+        "| Logistic Regression | 85% |\n"
+        "| Random Forest | 82% |\n"
+        "| Naive Bayes | 78% |"
+    )
+    st.sidebar.markdown("---")
+    st.sidebar.subheader("Disclaimer / Limitations")
+    st.sidebar.warning(
+        "- This model **cannot detect sarcasm** or irony in reviews.\n"
+        "- Short or ambiguous reviews may yield less reliable results.\n"
+        "- Mixed-sentiment reviews may be misclassified.\n"
+        "- Trained on English-language IMDb reviews only."
     )
 
-    return selected
 
-
-def render_inference_section(models, selected_model_name):
-    st.header("Inference Engine")
+def render_inference_section(pipeline):
+    st.header("Try It Yourself")
     st.markdown(
-        "Paste a movie review below and click **Predict** to see the sentiment and confidence score."
+        "Type or paste a movie review in the box below, then click **Predict Sentiment** "
+        "to see whether the review is Positive or Negative."
     )
 
     review_text = st.text_area(
-        "Movie Review",
-        height=180,
-        placeholder="e.g. This movie was absolutely fantastic! The performances were outstanding...",
+        label="Enter a Movie Review",
+        height=160,
+        placeholder="e.g. This was one of the best movies I have seen in years. The acting was superb...",
         key="review_input",
     )
 
-    col1, col2 = st.columns([1, 5])
-    with col1:
-        predict_clicked = st.button("Predict", type="primary", use_container_width=True)
+    predict_clicked = st.button("Predict Sentiment", type="primary")
 
     if predict_clicked:
         if not review_text.strip():
-            st.warning("Please enter a movie review before clicking Predict.")
-        else:
-            with st.spinner("Analysing sentiment..."):
-                model = models[selected_model_name]
-                label, confidence = predict_sentiment(model, review_text)
+            st.warning("Please enter a review before clicking Predict Sentiment.")
+            return
 
-            st.markdown("---")
-            result_col1, result_col2 = st.columns(2)
+        with st.spinner("Analysing..."):
+            label, confidence = predict_sentiment(pipeline, review_text)
 
-            with result_col1:
-                if label == "Positive":
-                    st.success(f"Sentiment: **{label}**")
-                else:
-                    st.error(f"Sentiment: **{label}**")
+        if label is None:
+            st.error("The review was empty after preprocessing. Please try a longer review.")
+            return
 
-            with result_col2:
-                st.metric(label="Confidence Score", value=f"{confidence:.1f}%")
+        st.markdown("---")
+        col1, col2 = st.columns(2)
 
-            st.markdown(f"**Model used:** {selected_model_name}")
+        with col1:
+            if label == "Positive":
+                st.success("**Predicted Sentiment: Positive**")
+            else:
+                st.error("**Predicted Sentiment: Negative**")
 
-            cleaned = clean_text(review_text)
-            with st.expander("View Preprocessed Text"):
-                st.code(cleaned if cleaned else "(empty after preprocessing)", language=None)
+        with col2:
+            st.metric(label="Confidence Score", value=f"{confidence:.1f}%")
+
+        cleaned_preview = clean_text(review_text)
+        with st.expander("View preprocessed text"):
+            st.code(cleaned_preview or "(nothing remained after preprocessing)", language=None)
 
 
 def render_performance_dashboard():
-    st.header("Performance Dashboard")
+    st.header("Model Performance Comparison")
     st.markdown(
-        "Static model comparison based on the project report evaluation on the IMDb dataset."
+        "The table and chart below show the test accuracy of each model "
+        "evaluated during this project, as reported in my project report."
     )
 
-    df = pd.DataFrame(
-        {
-            "Model": list(MODEL_ACCURACIES.keys()),
-            "Accuracy (%)": list(MODEL_ACCURACIES.values()),
-        }
-    )
+    df = pd.DataFrame({
+        "Model": list(MODEL_ACCURACIES.keys()),
+        "Accuracy (%)": list(MODEL_ACCURACIES.values()),
+    })
     df = df.sort_values("Accuracy (%)", ascending=False).reset_index(drop=True)
     df.index = df.index + 1
-    df["Accuracy (%)"] = df["Accuracy (%)"].astype(str) + "%"
 
-    st.subheader("Accuracy Comparison Table")
-    st.dataframe(df, use_container_width=True)
+    col1, col2 = st.columns([1, 2])
 
-    st.subheader("Accuracy Bar Chart")
-    fig, ax = plt.subplots(figsize=(9, 4.5))
+    with col1:
+        st.subheader("Accuracy Table")
+        display_df = df.copy()
+        display_df["Accuracy (%)"] = display_df["Accuracy (%)"].astype(str) + "%"
+        st.dataframe(display_df, width="stretch")
 
-    model_names = list(MODEL_ACCURACIES.keys())
-    accuracies = list(MODEL_ACCURACIES.values())
-    colors = ["#2196F3", "#4CAF50", "#FF9800", "#9C27B0"]
+    with col2:
+        st.subheader("Accuracy Bar Chart")
+        fig, ax = plt.subplots(figsize=(7, 4))
 
-    bars = ax.bar(model_names, accuracies, color=colors, edgecolor="white", linewidth=0.8, width=0.55)
+        model_names = df["Model"].tolist()
+        accuracies = df["Accuracy (%)"].tolist()
+        colors = ["#1976D2", "#388E3C", "#F57C00", "#7B1FA2"]
 
-    for bar, acc in zip(bars, accuracies):
-        ax.text(
-            bar.get_x() + bar.get_width() / 2.0,
-            bar.get_height() + 0.3,
-            f"{acc}%",
-            ha="center",
-            va="bottom",
-            fontweight="bold",
-            fontsize=11,
-        )
+        bars = ax.bar(model_names, accuracies, color=colors, edgecolor="white", linewidth=0.6, width=0.5)
 
-    ax.set_xlabel("Model", fontsize=12, labelpad=8)
-    ax.set_ylabel("Accuracy (%)", fontsize=12, labelpad=8)
-    ax.set_title("Model Accuracy Comparison — IMDb Sentiment Analysis", fontsize=13, fontweight="bold", pad=14)
-    ax.set_ylim(70, 95)
-    ax.yaxis.grid(True, linestyle="--", alpha=0.6)
-    ax.set_axisbelow(True)
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
+        for bar, acc in zip(bars, accuracies):
+            ax.text(
+                bar.get_x() + bar.get_width() / 2.0,
+                bar.get_height() + 0.25,
+                f"{acc}%",
+                ha="center",
+                va="bottom",
+                fontweight="bold",
+                fontsize=10,
+            )
 
-    plt.xticks(fontsize=10)
-    plt.tight_layout()
-    st.pyplot(fig)
-    plt.close(fig)
+        ax.set_ylim(70, 93)
+        ax.set_ylabel("Accuracy (%)", fontsize=11)
+        ax.set_title("Model Accuracy — IMDb Sentiment Analysis", fontsize=11, fontweight="bold", pad=10)
+        ax.yaxis.grid(True, linestyle="--", alpha=0.5)
+        ax.set_axisbelow(True)
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        plt.xticks(fontsize=9, rotation=10)
+        plt.tight_layout()
+        st.pyplot(fig)
+        plt.close(fig)
+
+
+def render_preprocessing_info():
+    st.header("Preprocessing Pipeline")
+    st.markdown(
+        "Before feeding a review into the model, the following steps are applied:"
+    )
+    col1, col2, col3, col4 = st.columns(4)
+    with col1:
+        st.info("**Step 1**\nRemove HTML tags and special characters")
+    with col2:
+        st.info("**Step 2**\nConvert to lowercase and remove stopwords")
+    with col3:
+        st.info("**Step 3**\nApply Porter Stemming")
+    with col4:
+        st.info("**Step 4**\nApply WordNet Lemmatization")
+    st.markdown(
+        "After cleaning, the text is converted to a numerical vector using "
+        "**TF-IDF** with a unigram + bigram range `(1, 2)` and a vocabulary of up to 5,000 features."
+    )
 
 
 def main():
     st.set_page_config(
         page_title="IMDb Sentiment Analysis",
-        page_icon="",
+        page_icon="🎬",
         layout="wide",
         initial_sidebar_state="expanded",
     )
 
     st.title("IMDb Movie Review Sentiment Analysis")
     st.markdown(
-        "A machine learning application that classifies movie reviews as **Positive** or **Negative** "
-        "using classical NLP techniques and Scikit-Learn classifiers."
+        "**Final Year Project** — Machine Learning & Natural Language Processing  \n"
+        "This app uses a trained **Support Vector Machine (SVM)** model to predict "
+        "whether a movie review is Positive or Negative."
     )
 
-    selected_model = render_sidebar()
+    render_sidebar()
 
-    with st.spinner("Loading models (training on first run, please wait)..."):
-        models = load_or_train_models()
-
-    st.success(f"Models ready. Currently using: **{selected_model}**", icon="")
+    with st.spinner("Loading model (first run may take a moment)..."):
+        pipeline = load_svm_model()
 
     st.markdown("---")
-    render_inference_section(models, selected_model)
+    render_preprocessing_info()
+
+    st.markdown("---")
+    render_inference_section(pipeline)
 
     st.markdown("---")
     render_performance_dashboard()
 
     st.markdown("---")
-    st.markdown(
-        "<small>Built with Streamlit · Scikit-Learn · NLTK · Matplotlib · IMDb Dataset</small>",
-        unsafe_allow_html=True,
-    )
+    st.caption("Built using Python | Streamlit | Scikit-Learn | NLTK | Matplotlib | IMDb Dataset")
 
 
 if __name__ == "__main__":
