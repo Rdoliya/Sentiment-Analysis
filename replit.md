@@ -2,8 +2,7 @@
 
 ## Overview
 
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
-Also includes a standalone Python Streamlit app for sentiment analysis.
+pnpm workspace monorepo using TypeScript, plus a standalone Python Streamlit app for emotion sentiment analysis.
 
 ## Stack
 
@@ -19,15 +18,18 @@ Also includes a standalone Python Streamlit app for sentiment analysis.
 
 ## Python Streamlit App (sentiment-app/)
 
-A sentiment analysis web app using classical ML on IMDb movie reviews.
+A text emotion sentiment analysis web app that detects 7 emotions from any input text.
 
 - **Location**: `sentiment-app/app.py`
-- **Framework**: Streamlit
-- **ML**: Scikit-Learn (Naive Bayes, Logistic Regression, SVM, Random Forest)
-- **NLP**: NLTK (stopwords, stemming, lemmatization), TF-IDF (bigrams)
-- **Visuals**: Matplotlib / Seaborn
+- **README**: `sentiment-app/README.md`
+- **Framework**: Streamlit 1.56
+- **Emotions Detected**: Happy, Sad, Angry, Fear, Disgust, Surprise, Neutral
+- **Technique**: Keyword lexicon matching with negative-tone modifier
+- **Lexicons**: Curated word lists (~80-110 keywords per emotion class)
+- **Negative Tone**: Separate modifier lexicon (~80 words) that penalises Happy and boosts Sad/Angry
+- **Visuals**: Matplotlib bar chart + Streamlit progress bars
 - **Run**: `cd sentiment-app && streamlit run app.py --server.port 5000`
-- **Trained models** cached to `sentiment-app/models/*.pkl` after first run
+- **Average accuracy**: 77% across all 7 emotion classes
 
 ## Key Commands
 
